@@ -1,0 +1,29 @@
+# Local/VPS stack. NOTE: written in Phase 1 and not yet exercised in this environment (Docker daemon unavailable) - verify before relying on it.
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try{rs.status().ok}catch(e){rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok}"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  server:
+    build: { context: ., dockerfile: server/Dockerfile }
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/restaurant_rms?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+    depends_on: { mongo: { condition: service_healthy }, redis: { condition: service_started } }
+    ports: ["5000:5000"]
+  client:
+    build: { context: ., dockerfile: client/Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [server]
+volumes:
+  mongo-data:

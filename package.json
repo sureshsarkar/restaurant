@@ -1,0 +1,25 @@
+{
+  "name": "restaurant-management-system",
+  "private": true,
+  "version": "0.1.0",
+  "description": "QR-based Smart Restaurant Management System (MERN)",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "seed": "npm run seed -w server",
+    "test": "npm test -w server",
+    "build": "npm run build -w client",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.mjs"
+  },
+  "engines": {
+    "node": ">=22.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

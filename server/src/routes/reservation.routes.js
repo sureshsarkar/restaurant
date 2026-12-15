@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import { PERMISSIONS as P } from '@rms/shared';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import * as v from '../validators/reservation.validators.js';
+import * as c from '../controllers/reservation.controller.js';
+
+const r = Router();
+r.use(authenticate, authorize(P.RESERVATIONS_MANAGE));
+r.get('/', validate(v.listSchema), c.list);
+r.get('/availability', validate(v.availabilitySchema), c.availability);
+r.post('/', validate(v.createSchema), c.create);
+r.post('/walk-in', validate(v.walkInSchema), c.walkIn);
+r.get('/waitlist', validate(v.waitlistListSchema), c.waitlist);
+r.post('/waitlist', validate(v.waitlistAddSchema), c.waitlistAdd);
+r.post('/waitlist/:id/remove', validate(v.cancelSchema), c.waitlistRemove);
+r.patch('/:id', validate(v.updateSchema), c.update);
+r.post('/:id/cancel', validate(v.cancelSchema), c.cancel);
+r.post('/:id/no-show', validate(v.idOnly), c.noShow);
+r.post('/:id/seat', validate(v.seatSchema), c.seat);
+export default r;
