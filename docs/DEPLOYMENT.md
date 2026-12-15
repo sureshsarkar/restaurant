@@ -29,10 +29,11 @@ Copy `.env.example` and set at least:
 Health checks: `GET /health` (process is up) and `GET /ready` (database connected, returns 503 otherwise). Point your host's health check at `/ready`.
 
 ## 3. Frontend on Vercel
-1. Import the repo, set **Root Directory** to `client`, build command `npm run build`, output `dist`. (If Vercel can't see the workspace packages, set the root to the repo root and the build command to `npm run build -w client`, output `client/dist`.)
-2. Environment variable `VITE_API_URL=https://api.example.com`.
-3. Add a rewrite so deep links work: `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }` in `vercel.json`.
-4. Add the Vercel address to the API's `CLIENT_URLS`.
+The repo has a `vercel.json` at the top level, so leave **Root Directory empty** (the build needs the `shared` folder too). It already sets the install command (`npm ci -w shared -w client`), build command, output folder (`client/dist`), the single-page-app rewrite for deep links, cache rules and security headers.
+1. Vercel → Add New → Project → import the GitHub repo. Framework preset can stay "Other".
+2. Environment variable: `VITE_API_URL=https://<your-api>.onrender.com` (no trailing slash). It is baked in at build time, so redeploy after changing it.
+3. Deploy, then add the Vercel address to the API's `CLIENT_URLS` and `PUBLIC_APP_URL` (Render) and redeploy the API.
+4. Check: open the site, sign in, and place a guest order from a table link (`/m/<token>`); the kitchen screen must update live (this proves WebSockets reach the API directly).
 
 ## 4. Razorpay (test mode first)
 1. Dashboard → switch to **Test mode** → Settings → API Keys → generate. Put `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the API environment.
