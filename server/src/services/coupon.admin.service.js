@@ -1,8 +1,9 @@
 import { Coupon, MenuItem } from '../models/index.js';
+import { actingRestaurant } from './scope.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination, pageMeta } from '../utils/pagination.js';
 
-const must = (u) => { if (!u.restaurant) throw ApiError.badRequest('No restaurant is associated with this account'); return u.restaurant; };
+const must = async (u) => { const r = await actingRestaurant(u); if (!r) throw ApiError.badRequest('No restaurant is associated with this account'); return r; };
 
 async function checkRefs(restaurant, b) {
   const ids = [b.bogo?.buyItem, b.bogo?.getItem, ...(b.comboItems || []).map((c) => c.menuItem)].filter(Boolean).map(String);
@@ -13,7 +14,7 @@ async function checkRefs(restaurant, b) {
 }
 
 export async function listCoupons(user, q) {
-  const restaurant = must(user);
+  const restaurant = await must(user);
   const { page, limit, skip } = parsePagination(q);
   const filter = { restaurant };
   if (q.active) filter.isActive = q.active === 'true';
@@ -22,13 +23,13 @@ export async function listCoupons(user, q) {
 }
 
 export async function createCoupon(user, body) {
-  const restaurant = must(user);
+  const restaurant = await must(user);
   await checkRefs(restaurant, body);
   return Coupon.create({ ...body, restaurant });
 }
 
 export async function updateCoupon(user, id, body) {
-  const restaurant = must(user);
+  const restaurant = await must(user);
   const c = await Coupon.findOne({ _id: id, restaurant });
   if (!c) throw ApiError.notFound('Coupon not found');
   await checkRefs(restaurant, body);
@@ -39,7 +40,7 @@ export async function updateCoupon(user, id, body) {
 
 /** Used coupons are deactivated (history keeps its reference); unused ones are deleted. */
 export async function removeCoupon(user, id) {
-  const restaurant = must(user);
+  const restaurant = await must(user);
   const c = await Coupon.findOne({ _id: id, restaurant });
   if (!c) throw ApiError.notFound('Coupon not found');
   if (c.usedCount > 0) { c.isActive = false; await c.save(); return { deactivated: true }; }

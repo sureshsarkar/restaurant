@@ -28,7 +28,10 @@ export async function resolveScope(user, q = {}) {
   if (q.branch && q.branch !== 'all') {
     branches = [await resolveBranch(user, q.branch)];
   } else if (user.role === ROLES.SUPER_ADMIN) {
-    branches = [await resolveBranch(user, q.branch)]; // a platform admin must name the branch
+    // A platform admin belongs to no restaurant, so "all branches" means all branches of one restaurant
+    // (the oldest). Naming a branch id switches to any other restaurant. Never mixes restaurants (tax/time zone differ).
+    const first = await Branch.findOne({}).sort({ createdAt: 1 }).lean();
+    branches = first ? await Branch.find({ restaurant: first.restaurant }).sort({ name: 1 }) : [];
   } else if (user.role === ROLES.OWNER) {
     branches = await Branch.find({ restaurant: user.restaurant }).sort({ name: 1 });
   } else {

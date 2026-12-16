@@ -1,5 +1,5 @@
 import { ROLES } from '@rms/shared';
-import { Branch } from '../models/index.js';
+import { Branch, Restaurant } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { canAccessBranch } from '../utils/scope.js';
 
@@ -23,4 +23,15 @@ export async function resolveBranch(user, branchId) {
   const branch = await Branch.findOne(filter);
   if (!branch) throw ApiError.notFound('Branch not found');
   return branch;
+}
+
+/**
+ * The restaurant a request works on. Staff have one. A platform admin belongs to none, so they work on the oldest
+ * restaurant (the same one the dashboard shows). Returns null when there is no restaurant yet.
+ */
+export async function actingRestaurant(user) {
+  if (user.restaurant) return user.restaurant;
+  if (user.role !== ROLES.SUPER_ADMIN) return null;
+  const r = await Restaurant.findOne({}).sort({ createdAt: 1 }).select('_id').lean();
+  return r?._id || null;
 }

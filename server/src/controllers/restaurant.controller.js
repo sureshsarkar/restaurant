@@ -4,7 +4,7 @@ import { audit } from '../services/audit.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ROLES } from '@rms/shared';
-import { resolveBranch } from '../services/scope.service.js';
+import { resolveBranch, actingRestaurant } from '../services/scope.service.js';
 
 const send = (res, data, status = 200, meta) => res.status(status).json({ success: true, data, ...(meta && { meta }) });
 
@@ -37,8 +37,9 @@ export const listBranches = asyncHandler(async (req, res) => {
   send(res, await Branch.find(filter).sort({ name: 1 }).lean());
 });
 export const createBranch = asyncHandler(async (req, res) => {
-  if (!req.user.restaurant) throw ApiError.badRequest('No restaurant is associated with this account');
-  const b = await Branch.create({ ...req.body, restaurant: req.user.restaurant });
+  const restaurant = await actingRestaurant(req.user);
+  if (!restaurant) throw ApiError.badRequest('No restaurant is associated with this account');
+  const b = await Branch.create({ ...req.body, restaurant });
   audit(req, 'branch.create', { entity: 'Branch', entityId: b._id, branch: b._id });
   send(res, b, 201);
 });

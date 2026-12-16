@@ -4,12 +4,14 @@ import { ApiError } from '../utils/ApiError.js';
 import { randomToken } from '../utils/crypto.js';
 import { hashPassword } from './auth.service.js';
 import { sendMail } from './mail.service.js';
+import { actingRestaurant } from './scope.service.js';
 
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 
 export async function getMyRestaurant(user) {
-  if (!user.restaurant) throw ApiError.badRequest('No restaurant is associated with this account');
-  const r = await Restaurant.findById(user.restaurant);
+  const rid = await actingRestaurant(user);
+  if (!rid) throw ApiError.badRequest('No restaurant is associated with this account');
+  const r = await Restaurant.findById(rid);
   if (!r) throw ApiError.notFound('Restaurant not found');
   return r;
 }
@@ -48,8 +50,9 @@ export async function createRestaurant({ name, slug, branch, owner }) {
 }
 
 export async function getSettings(user) {
-  if (!user.restaurant) throw ApiError.badRequest('No restaurant is associated with this account');
-  return Settings.findOneAndUpdate({ restaurant: user.restaurant }, { $setOnInsert: { restaurant: user.restaurant } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+  const rid = await actingRestaurant(user);
+  if (!rid) throw ApiError.badRequest('No restaurant is associated with this account');
+  return Settings.findOneAndUpdate({ restaurant: rid }, { $setOnInsert: { restaurant: rid } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
 }
 
 export async function updateSettings(user, body) {
